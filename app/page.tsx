@@ -13,6 +13,7 @@ import {
   TOPICS,
   STRICTNESS_LEVELS,
   MAX_ANSWER_LENGTH,
+  MAX_COMPANY_INFO_LENGTH,
   MAX_MEMO_LENGTH,
   JUDGE_QUESTION_COUNT,
   coachAudioFileName,
@@ -46,6 +47,10 @@ export default function Home({
   const { audioSrc, generating, speak, downloadVoice, resetVoice } =
     useCoachVoice()
   const [memo, setMemo] = useState('')
+  // 応募先の情報（任意）。DBにもブラウザにも保存せず、再読み込みすると消える
+  const [companyInfo, setCompanyInfo] = useState('')
+  // 講評を頼んだ時点の応募先の情報。質疑応答でも同じものを使う（あとで書き換えても、講評と質問の前提がずれないように）
+  const [submittedCompanyInfo, setSubmittedCompanyInfo] = useState('')
   const [sessionId, setSessionId] = useState<number | null>(null) // 講評と一緒に自動保存された記録のid（未ログイン・保存失敗は null）
   const [savedMemo, setSavedMemo] = useState('') // DBに入っているメモ。今のメモと違えば「メモを保存」を押せる
   const [memoSaving, setMemoSaving] = useState(false)
@@ -95,6 +100,8 @@ export default function Home({
     setSessionId(null)
     resetJudge()
     const memoAtSubmit = memo // 待っている間にメモを書き足しても区別できるよう、送った時点のメモを残す
+    const companyInfoAtSubmit = companyInfo
+    setSubmittedCompanyInfo(companyInfoAtSubmit)
 
     try {
       const res = await fetch('/api/coach', {
@@ -107,6 +114,7 @@ export default function Home({
           recordedSmile, // 録音中に貯めた笑顔率の配列を送る
           durationSec, // 話した秒数（未録音は null）
           memo: memoAtSubmit, // 講評の前に書いたメモは一緒に保存される
+          companyInfo: companyInfoAtSubmit, // 講評に使うだけで、記録には保存されない
         }),
       })
       const data = await res.json()
@@ -243,6 +251,40 @@ export default function Home({
             </label>
           </div>
 
+          {/* 応募先の情報（任意）。入れると、講評と質疑応答がその会社の面接向けになる */}
+          <details className="collapse-arrow collapse border border-base-300 bg-base-100">
+            <summary className="collapse-title font-semibold">
+              応募先の情報（任意）
+              {companyInfo.trim() && (
+                <span className="ml-2 badge badge-sm badge-primary">
+                  入力あり
+                </span>
+              )}
+            </summary>
+            <div className="collapse-content space-y-1">
+              <textarea
+                value={companyInfo}
+                onChange={(e) => setCompanyInfo(e.target.value)}
+                maxLength={MAX_COMPANY_INFO_LENGTH}
+                // 講評や質疑応答の途中に変えると、前提の会社がぶれるため
+                disabled={busy}
+                rows={8}
+                placeholder={
+                  '例：\n【会社】事業・強み・目指すところ\n【求人】職種・仕事内容・使う技術・求める人物像\n【面接】面接官（人事／エンジニア／代表など）、聞かれそうなこと'
+                }
+                className="textarea w-full"
+              />
+              <div className="flex justify-between gap-4 text-sm text-gray-500">
+                <p>
+                  講評と質問を作るときにAIに送ります。記録には保存されず、ページを読み込み直すと消えます。
+                </p>
+                <span className="shrink-0">
+                  {companyInfo.length} / {MAX_COMPANY_INFO_LENGTH}文字
+                </span>
+              </div>
+            </div>
+          </details>
+
           <RecordingTimer
             elapsedSec={elapsedSec}
             limitSec={limitSec}
@@ -365,6 +407,7 @@ export default function Home({
               sessionId={sessionId}
               topic={topic}
               strictness={strictness}
+              companyInfo={submittedCompanyInfo}
               onActiveChange={setJudgeActive}
             />
           ) : (
