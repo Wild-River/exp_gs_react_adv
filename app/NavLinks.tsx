@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation'
 
 const links = [
   { href: '/', label: 'ホーム' },
+  { href: '/interview', label: '模擬面接' },
   { href: '/history', label: '練習の記録' },
 ]
 
