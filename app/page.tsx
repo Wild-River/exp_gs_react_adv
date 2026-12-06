@@ -127,8 +127,8 @@ export default function Home({
         setSavedMemo(memoAtSubmit)
         if (data.saveError) showToast(data.saveError, 'error')
       }
-
-      await speak(fb)
+      // 読み上げの音声は自動では作らない（「コーチの声で聞く」を押したときだけ）
+      // 音声合成サービスは回数の制限があり、練習のたびに作ると 429 で断られるため
     } catch {
       setFeedback('通信に失敗しました。ネットワークを確認してください。')
     } finally {

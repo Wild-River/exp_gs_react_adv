@@ -3,10 +3,10 @@
 // 音声の状態は親の useCoachVoice が持つ
 // 並び：1段目 CoachVoicePlayer（再生）／2段目の先頭 VoiceDownloadButton（その右にメールなど）
 
-// 音声の段。音声は自動で作るので、ボタンは「作れなかったとき」だけ出す
+// 音声の段。音声は自動では作らず、ボタンを押したときだけ作る（音声合成サービスの回数の制限にかからないように）
+// - まだ作っていない／失敗した：「コーチの声で聞く」ボタン（押すと作る）
 // - 作成中：準備中の表示（押せるものではないので、ボタンにはしない）
-// - できた：再生プレーヤー
-// - 失敗した／まだ作っていない：「コーチの声で聞く」ボタン（押すともう一度作る）
+// - できた：再生プレーヤー。ボタンを押して作ったので、できたらそのまま再生する
 export function CoachVoicePlayer({
   audioSrc,
   generating,
@@ -21,7 +21,9 @@ export function CoachVoicePlayer({
   if (audioSrc) {
     // 標準メニューのダウンロードは data: URL だとファイル名を指定できず「ダウンロード」になるので消し、
     // ファイル名を付けられる「音声をダウンロード」ボタンに一本化する
-    return <audio src={audioSrc} controls controlsList="nodownload" />
+    // autoPlay：ボタンを押してから作った音声なので、もう一度再生を押さなくても聞けるようにする
+    // （音声を作るのはボタンを押したときだけなので、勝手に流れることはない）
+    return <audio src={audioSrc} controls controlsList="nodownload" autoPlay />
   }
   if (generating) {
     return (
