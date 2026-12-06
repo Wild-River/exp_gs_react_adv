@@ -25,11 +25,13 @@ export default function JudgePanel({
   sessionId,
   topic,
   strictness,
+  companyInfo,
   onActiveChange,
 }: {
   sessionId: number
   topic: string // 総評の音声を保存するときのファイル名に使う
   strictness: string // コーチの厳しさ（質問の聞き方と総評の書き方に反映される）
+  companyInfo: string // 応募先の情報（未入力は空文字）。DBに保存しないので、質問のたびに送る
   onActiveChange?: (active: boolean) => void // 質疑応答の途中は、親の練習用ボタンを止めるために知らせる
 }) {
   const showToast = useToast()
@@ -55,7 +57,7 @@ export default function JudgePanel({
       const res = await fetch(`/api/sessions/${sessionId}/judge`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ strictness, answer }),
+        body: JSON.stringify({ strictness, answer, companyInfo }),
       })
       const data = await res.json().catch(() => null) // 本文がJSONでないケースに備える
       if (!res.ok || !Array.isArray(data?.turns)) {

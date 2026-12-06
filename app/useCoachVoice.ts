@@ -8,12 +8,11 @@ function toSpeechText(text: string) {
   return text.replaceAll('**', '')
 }
 
-// startGenerating: 画面を開いてすぐ自動で作るときは true にする
-// （最初から「作成中」で始めるので、作り始めるまでの一瞬「コーチの声で聞く」ボタンが見えてしまうのを防ぐ）
-export function useCoachVoice(startGenerating = false) {
+// 音声は「コーチの声で聞く」を押したときだけ作る（自動では作らない）
+export function useCoachVoice() {
   const showToast = useToast()
   const [audioSrc, setAudioSrc] = useState<string | null>(null)
-  const [generating, setGenerating] = useState(startGenerating) // 音声を作っている途中か（ボタンの連打を防ぐ）
+  const [generating, setGenerating] = useState(false) // 音声を作っている途中か（ボタンの連打を防ぐ）
 
   // 音声を作って audioSrc にセットする。作った音声のURLも返す（ダウンロードですぐ使えるように）
   const speak = useCallback(

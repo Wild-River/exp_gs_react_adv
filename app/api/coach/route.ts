@@ -6,6 +6,8 @@ import { db } from '@/db'
 import { sessions } from '@/db/schema'
 import {
   MAX_ANSWER_LENGTH,
+  MAX_COMPANY_INFO_LENGTH,
+  companyInfoBlock,
   MAX_DURATION_SEC,
   MAX_MEMO_LENGTH,
   MAX_TOPIC_LENGTH,
@@ -32,8 +34,15 @@ export async function POST(request: Request) {
     )
   }
   // body: null など、JSONとしては妥当だが中身が無いケースのガード
-  const { topic, answer, strictness, recordedSmile, durationSec, memo } =
-    body ?? {}
+  const {
+    topic,
+    answer,
+    strictness,
+    recordedSmile,
+    durationSec,
+    memo,
+    companyInfo,
+  } = body ?? {}
   // 厳しさは決まった3択のどれかだけ受け付ける（AIへの指示は、画面から送られた文ではなくサーバー側の設定を使う）
   const level = findStrictness(strictness)
   const smiles: number[] = (Array.isArray(recordedSmile) ? recordedSmile : [])
@@ -82,6 +91,23 @@ export async function POST(request: Request) {
     )
   }
 
+  // 応募先の情報（任意）。講評に使うだけで、記録には保存しない
+  const companyText = parseOptionalText(companyInfo, MAX_COMPANY_INFO_LENGTH)
+  if (companyText === false) {
+    return Response.json(
+      {
+        feedback: `応募先の情報は${MAX_COMPANY_INFO_LENGTH}文字以内で入力してください。`,
+      },
+      { status: 400 },
+    )
+  }
+  const companyPrompt = companyText
+    ? `
+  ${companyInfoBlock(companyText)}
+  回答がこの会社・求人に合っているか（仕事内容、求める人物像、会社の特徴とのつながり）も踏まえて講評してください。
+`
+    : ''
+
   // 制限時間は画面から受け取らず、お題からサーバー側で調べる（書き換えられないように）
   const limitSec = findLimitSec(topic)
   const timeText =
@@ -98,7 +124,7 @@ export async function POST(request: Request) {
 
   コーチの厳しさ：${level.label}
   ${level.prompt}
-
+${companyPrompt}
   この厳しさで、次の「お題」に対する「回答」と、話している時の「笑顔率: ${smileText}」「話した時間: ${timeText}」を踏まえ、
   良かった点と改善点を、具体的に、200文字くらいで日本語でフィードバックしてください。
   （笑顔率が低いときは、表情の柔らかさについても一言ふれてください。計測なしのときは笑顔・表情について触れないでください。）
