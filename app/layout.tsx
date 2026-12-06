@@ -4,6 +4,7 @@ import Link from 'next/link'
 import './globals.css'
 import NavLinks from './NavLinks'
 import { ToastProvider } from './Toast'
+import { CompanyInfoProvider } from './CompanyInfo'
 import {
   ClerkProvider,
   Show,
@@ -69,7 +70,8 @@ export default function RootLayout({
                 </Show>
               </div>
             </header>
-            {children}
+            {/* 応募先の情報は、練習画面と模擬面接で共通にする（ページを移っても残す） */}
+            <CompanyInfoProvider>{children}</CompanyInfoProvider>
           </ToastProvider>
         </ClerkProvider>
       </body>

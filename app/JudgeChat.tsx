@@ -12,7 +12,8 @@ export type JudgeTurn = {
 }
 
 // 吹き出し1つ。左はコーチ、右はあなた（形と色は globals.css の .speech-bubble）
-function Bubble({
+// 模擬面接（/interview）でも同じ見た目にするために export する
+export function Bubble({
   side,
   label,
   text,

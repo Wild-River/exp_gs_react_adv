@@ -13,7 +13,6 @@ import {
   TOPICS,
   STRICTNESS_LEVELS,
   MAX_ANSWER_LENGTH,
-  MAX_COMPANY_INFO_LENGTH,
   MAX_MEMO_LENGTH,
   JUDGE_QUESTION_COUNT,
   coachAudioFileName,
@@ -23,6 +22,7 @@ import { useCoachVoice } from './useCoachVoice'
 import { CoachVoicePlayer, VoiceDownloadButton } from './CoachVoiceControls'
 import MailButton from './MailButton'
 import JudgePanel from './JudgePanel'
+import { CompanyInfoField, useCompanyInfo } from './CompanyInfo'
 
 export default function Home({
   searchParams,
@@ -47,8 +47,8 @@ export default function Home({
   const { audioSrc, generating, speak, downloadVoice, resetVoice } =
     useCoachVoice()
   const [memo, setMemo] = useState('')
-  // 応募先の情報（任意）。DBにもブラウザにも保存せず、再読み込みすると消える
-  const [companyInfo, setCompanyInfo] = useState('')
+  // 応募先の情報（任意）。模擬面接と共通で、レイアウトの Context に持つ（再読み込みすると消える）
+  const { companyInfo } = useCompanyInfo()
   // 講評を頼んだ時点の応募先の情報。質疑応答でも同じものを使う（あとで書き換えても、講評と質問の前提がずれないように）
   const [submittedCompanyInfo, setSubmittedCompanyInfo] = useState('')
   const [sessionId, setSessionId] = useState<number | null>(null) // 講評と一緒に自動保存された記録のid（未ログイン・保存失敗は null）
@@ -251,39 +251,9 @@ export default function Home({
             </label>
           </div>
 
-          {/* 応募先の情報（任意）。入れると、講評と質疑応答がその会社の面接向けになる */}
-          <details className="collapse-arrow collapse border border-base-300 bg-base-100">
-            <summary className="collapse-title font-semibold">
-              応募先の情報（任意）
-              {companyInfo.trim() && (
-                <span className="ml-2 badge badge-sm badge-primary">
-                  入力あり
-                </span>
-              )}
-            </summary>
-            <div className="collapse-content space-y-1">
-              <textarea
-                value={companyInfo}
-                onChange={(e) => setCompanyInfo(e.target.value)}
-                maxLength={MAX_COMPANY_INFO_LENGTH}
-                // 講評や質疑応答の途中に変えると、前提の会社がぶれるため
-                disabled={busy}
-                rows={8}
-                placeholder={
-                  '例：\n【会社】事業・強み・目指すところ\n【求人】職種・仕事内容・使う技術・求める人物像\n【面接】面接官（人事／エンジニア／代表など）、聞かれそうなこと'
-                }
-                className="textarea w-full"
-              />
-              <div className="flex justify-between gap-4 text-sm text-gray-500">
-                <p>
-                  講評と質問を作るときにAIに送ります。記録には保存されず、ページを読み込み直すと消えます。
-                </p>
-                <span className="shrink-0">
-                  {companyInfo.length} / {MAX_COMPANY_INFO_LENGTH}文字
-                </span>
-              </div>
-            </div>
-          </details>
+          {/* 応募先の情報（任意）。入れると、講評と質疑応答がその会社の面接向けになる
+              講評や質疑応答の途中に変えると、前提の会社がぶれるので止める */}
+          <CompanyInfoField disabled={busy} />
 
           <RecordingTimer
             elapsedSec={elapsedSec}
